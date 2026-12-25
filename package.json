@@ -1,0 +1,33 @@
+{
+  "name": "miao-ai",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "selftest": "tsx scripts/selftest.ts",
+    "icons": "node scripts/gen-icons.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2",
+    "lucide-react": "^0.475.0",
+    "next": "^15.3.0",
+    "openai": "^4.80.0",
+    "react": "^19",
+    "react-dom": "^19",
+    "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4",
+    "tsx": "^4.19.2",
+    "typescript": "^5"
+  }
+}
