@@ -143,8 +143,12 @@ async function handleHeartbeat(req: NextRequest) {
         model: getChatModel(),
         messages: [{ role: 'system', content: systemPrompt }, ...turns],
         temperature: 1.0,
-        max_tokens: 300,
+        max_tokens: 800,
       });
+
+      if (res.choices[0]?.finish_reason === 'length') {
+        console.warn('[cron:heartbeat] proactive response truncated by max_tokens');
+      }
 
       generated = sanitizeAssistant(res.choices[0]?.message?.content || '');
     } catch (err) {

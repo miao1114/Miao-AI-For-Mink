@@ -166,8 +166,12 @@ export async function ensureOpeningGreeting(
       model: getChatModel(),
       messages,
       temperature: 0.95,
-      max_tokens: 400,
+      max_tokens: 800,
     });
+
+    if (res.choices[0]?.finish_reason === 'length') {
+      console.warn('[greeting:ensureOpeningGreeting] response truncated by max_tokens');
+    }
 
     const raw = res.choices[0]?.message?.content || '';
     const msg = await finalizeGreeting(conversation.id, raw, opts);

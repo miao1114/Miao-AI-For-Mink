@@ -6,7 +6,12 @@ import { History, SendHorizontal, Settings } from 'lucide-react';
 import { BotAvatar } from './BotAvatar';
 import { HistoryDrawer } from './HistoryDrawer';
 import { MessageList } from './MessageList';
-import { splitBubbles } from '@/lib/bubbles';
+import {
+  cleanBubbleText,
+  extractCompletedStreamBubbles,
+  extractFinalStreamBubbles,
+  splitBubbles,
+} from '@/lib/bubbles';
 import { STREAM_ERROR_MARKER } from '@/lib/constants';
 import type { ChatMsg, Message, Profile } from '@/lib/types';
 
@@ -111,10 +116,7 @@ export function ChatApp({
       let shown = 0;
 
       const showBubble = async (rawBubble: string) => {
-        const bubble = rawBubble
-          .replace(/^\s*(?:Miao(?:\s*AI)?|Anh)\s*:\s*/i, '')
-          .replace(/\*\*/g, '')
-          .trim();
+        const bubble = cleanBubbleText(rawBubble);
         if (!bubble) return;
 
         if (lastShownAt > 0) {
@@ -156,16 +158,9 @@ export function ChatApp({
           buffer = buffer.replaceAll(STREAM_ERROR_MARKER, '');
         }
 
-        // Wait until any <think>...</think> block is closed before splitting
-        const cleanForSplit = buffer.replace(/<think>[\s\S]*?<\/think>/gi, '');
-        if (/<think>(?![\s\S]*<\/think>)/i.test(cleanForSplit)) {
-          continue;
-        }
-
-        const segments = cleanForSplit.split(/\|{3,}/);
-        const completedCount = segments.length - 1;
-        while (revealedCount < completedCount) {
-          await showBubble(segments[revealedCount]);
+        const completed = extractCompletedStreamBubbles(buffer);
+        while (revealedCount < completed.length) {
+          await showBubble(completed[revealedCount]);
           revealedCount++;
         }
       }
@@ -176,8 +171,7 @@ export function ChatApp({
         buffer = buffer.replaceAll(STREAM_ERROR_MARKER, '');
       }
 
-      const finalClean = buffer.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
-      const allBubbles = splitBubbles(finalClean);
+      const allBubbles = extractFinalStreamBubbles(buffer);
       while (revealedCount < allBubbles.length) {
         await showBubble(allBubbles[revealedCount]);
         revealedCount++;

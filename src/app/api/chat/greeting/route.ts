@@ -45,7 +45,7 @@ export async function POST() {
         messages,
         stream: true,
         temperature: 0.95,
-        max_tokens: 400,
+        max_tokens: 800,
       });
     } catch (err) {
       console.error('[POST /api/chat/greeting] AI create failed:', err);
@@ -69,6 +69,9 @@ export async function POST() {
 
         try {
           for await (const chunk of stream) {
+            if (chunk.choices[0]?.finish_reason === 'length') {
+              console.warn('[POST /api/chat/greeting] response truncated by max_tokens');
+            }
             const delta = chunk.choices[0]?.delta?.content;
             if (delta) {
               full += delta;

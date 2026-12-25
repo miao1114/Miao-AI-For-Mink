@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
       messages: [{ role: 'system', content: systemPrompt }, ...turns],
       stream: true,
       temperature: 0.9,
-      max_tokens: 600,
+      max_tokens: 800,
     });
 
     let resolveDone!: (finalText: string) => void;
@@ -116,6 +116,9 @@ export async function POST(req: NextRequest) {
 
         try {
           for await (const chunk of stream) {
+            if (chunk.choices[0]?.finish_reason === 'length') {
+              console.warn('[POST /api/chat] response truncated by max_tokens');
+            }
             const delta = chunk.choices[0]?.delta?.content;
             if (delta) {
               full += delta;

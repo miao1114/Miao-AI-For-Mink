@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { getMiaoChatDate, getVNHour, isQuietHours, formatChatDateLabel } from '../src/lib/time';
 import { levelFromScore } from '../src/lib/intimacy';
-import { splitBubbles } from '../src/lib/bubbles';
+import {
+  extractCompletedStreamBubbles,
+  extractFinalStreamBubbles,
+  splitBubbles,
+} from '../src/lib/bubbles';
 import {
   BASE_IDENTITY_AND_DATES,
   BASE_MEMORIES,
@@ -214,5 +218,42 @@ const customFallbackPrompt = buildSystemPrompt({
 });
 assert.ok(customFallbackPrompt.includes('[TÍNH CÁCH: HỌC TRƯỞNG DỊU DÀNG ẤM ÁP]'));
 assert.ok(!customFallbackPrompt.includes('[TÍNH CÁCH TÙY CHỈNH]'));
+
+// 11. Stream bubble parsing & complete-sentence prompt rules
+assert.deepEqual(extractCompletedStreamBubbles('Chào em||'), []);
+assert.deepEqual(extractCompletedStreamBubbles('Chào em|||Anh nhớ em quá.'), ['Chào em']);
+assert.deepEqual(extractFinalStreamBubbles('Chào em|||Anh nhớ em quá.'), [
+  'Chào em',
+  'Anh nhớ em quá.',
+]);
+
+// Leading ||| and blank middle segment must not drift revealedCount or drop the last bubble
+assert.deepEqual(extractCompletedStreamBubbles('|||Chào em|||   |||Anh nhớ em quá.'), [
+  'Chào em',
+]);
+assert.deepEqual(extractFinalStreamBubbles('|||Chào em|||   |||Anh nhớ em quá.'), [
+  'Chào em',
+  'Anh nhớ em quá.',
+]);
+
+// Unclosed <think> suppresses mid-stream flush until closed
+assert.deepEqual(extractCompletedStreamBubbles('<think>suy nghĩ|||chưa xong'), []);
+assert.deepEqual(
+  extractCompletedStreamBubbles('<think>ok</think>Chào em|||Hôm nay vui không?'),
+  ['Chào em']
+);
+assert.deepEqual(
+  extractFinalStreamBubbles('<think>ok</think>Chào em|||Hôm nay vui không?'),
+  ['Chào em', 'Hôm nay vui không?']
+);
+
+// Single bubble and \n\n fallback flush only at EOF
+assert.deepEqual(extractCompletedStreamBubbles('Đoạn một\n\nĐoạn hai'), []);
+assert.deepEqual(extractFinalStreamBubbles('Đoạn một\n\nĐoạn hai'), ['Đoạn một', 'Đoạn hai']);
+
+// Prompt instructions reinforce complete bubbles
+assert.ok(ceoPrompt.includes('trọn vẹn ý') && ceoPrompt.includes('không bỏ lửng câu'));
+assert.ok(greetingOnAnniv.includes('trọn vẹn ý') && greetingOnAnniv.includes('không bỏ lửng câu'));
+assert.ok(proactiveOnAnniv.includes('trọn vẹn ý') && proactiveOnAnniv.includes('không bỏ lửng câu'));
 
 console.log('All selftests passed!');
